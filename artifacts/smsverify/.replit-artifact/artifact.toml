@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Marksmsverify - SMS OTP Landing Page"
+version = "1.0.0"
+id = "artifacts/smsverify"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25710
+
+[services.development]
+run = "pnpm --filter @workspace/smsverify run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/smsverify", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/smsverify/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25710"
+BASE_PATH = "/"
