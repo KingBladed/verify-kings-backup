@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import session from "express-session";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
@@ -25,9 +26,60 @@ app.use(
     },
   }),
 );
-app.use(cors());
+
+const ALLOWED_ORIGINS = process.env["ALLOWED_ORIGINS"]
+  ? process.env["ALLOWED_ORIGINS"].split(",").map((o) => o.trim())
+  : undefined;
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow same-origin / server-to-server requests (no Origin header)
+      if (!origin) return callback(null, true);
+      // If an explicit allowlist is set, enforce it
+      if (ALLOWED_ORIGINS) {
+        return ALLOWED_ORIGINS.includes(origin)
+          ? callback(null, true)
+          : callback(new Error("Not allowed by CORS"));
+      }
+      // Dev-only fallback: allow localhost and Replit dev domains
+      if (
+        origin.startsWith("http://localhost") ||
+        origin.includes(".replit.dev") ||
+        origin.includes(".repl.co")
+      ) {
+        return callback(null, true);
+      }
+      callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  }),
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+const sessionSecret = process.env["SESSION_SECRET"];
+if (!sessionSecret) {
+  throw new Error("SESSION_SECRET environment variable is required");
+}
+
+const isProd = process.env["NODE_ENV"] === "production";
+
+app.use(
+  session({
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    name: "vk.sid",
+    cookie: {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    },
+  }),
+);
 
 app.use("/api", router);
 

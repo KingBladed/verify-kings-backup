@@ -1,8 +1,12 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 const CTA = () => {
+  const { user } = useAuth();
+
   return (
     <section className="py-24 relative overflow-hidden">
       {/* Intense glow background */}
@@ -25,22 +29,33 @@ const CTA = () => {
           </h2>
           
           <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-            Join 50,000+ users who trust Marksmsverify for fast, reliable, and affordable SMS verifications globally.
+            Join 50,000+ users who trust Verify Kings for fast, reliable, and affordable SMS verifications globally.
           </p>
           
           <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <a 
-              href="/register.php"
-              className="px-8 py-4 rounded-xl bg-primary text-background font-bold text-lg hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(250,194,10,0.4)]"
-            >
-              Create Free Account <ArrowRight className="w-5 h-5" />
-            </a>
-            <a 
-              href="/logi.php"
-              className="px-8 py-4 rounded-xl bg-white/10 text-white font-bold text-lg hover:bg-white/20 transition-all flex items-center justify-center"
-            >
-              Login to Dashboard
-            </a>
+            {user ? (
+              <Link
+                to="/dashboard"
+                className="px-8 py-4 rounded-xl bg-primary text-background font-bold text-lg hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(250,194,10,0.4)]"
+              >
+                Go to Dashboard <ArrowRight className="w-5 h-5" />
+              </Link>
+            ) : (
+              <>
+                <Link 
+                  to="/register"
+                  className="px-8 py-4 rounded-xl bg-primary text-background font-bold text-lg hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(250,194,10,0.4)]"
+                >
+                  Create Free Account <ArrowRight className="w-5 h-5" />
+                </Link>
+                <Link 
+                  to="/login"
+                  className="px-8 py-4 rounded-xl bg-white/10 text-white font-bold text-lg hover:bg-white/20 transition-all flex items-center justify-center"
+                >
+                  Login to Dashboard
+                </Link>
+              </>
+            )}
           </div>
           
           <p className="mt-8 text-sm text-muted-foreground">

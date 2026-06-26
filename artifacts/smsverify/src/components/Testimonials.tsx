@@ -7,7 +7,7 @@ const testimonials = [
     name: "Samuel O.",
     initial: "S",
     role: "Digital Marketer",
-    text: "I've tried 5 different SMS sites and Marksmsverify is by far the fastest. The WhatsApp numbers work instantly without bans.",
+    text: "I've tried 5 different SMS sites and Verify Kings is by far the fastest. The WhatsApp numbers work instantly without bans.",
     rating: 5,
     color: "bg-blue-500"
   },

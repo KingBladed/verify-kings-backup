@@ -34,7 +34,7 @@ const FAQ = () => {
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h2 className="text-3xl md:text-5xl font-bold mb-4">Frequently Asked <span className="text-secondary">Questions</span></h2>
           <p className="text-lg text-muted-foreground">
-            Everything you need to know about Marksmsverify.
+            Everything you need to know about Verify Kings.
           </p>
         </div>
 

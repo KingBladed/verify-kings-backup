@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { SiWhatsapp, SiTelegram, SiGoogle, SiTiktok } from 'react-icons/si';
 import { ArrowRight, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 
@@ -78,18 +79,18 @@ const Hero = () => {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-12">
-              <a
-                href="/register.php"
+              <Link
+                to="/register"
                 className="w-full sm:w-auto px-8 py-4 rounded-lg bg-primary text-background font-bold text-lg hover:bg-primary/90 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(250,194,10,0.3)]"
               >
                 Get Your Number <ArrowRight className="w-5 h-5" />
-              </a>
-              <a
-                href="/logi.php"
+              </Link>
+              <Link
+                to="/login"
                 className="w-full sm:w-auto px-8 py-4 rounded-lg glass-card text-white font-semibold text-lg hover:bg-white/5 transition-all flex items-center justify-center"
               >
                 Login to Dashboard
-              </a>
+              </Link>
             </div>
 
             {/* Stats */}

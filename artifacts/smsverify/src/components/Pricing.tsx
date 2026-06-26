@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 
@@ -95,16 +96,16 @@ const Pricing = () => {
                 ))}
               </ul>
               
-              <a 
-                href="/register.php"
-                className={`w-full py-4 rounded-xl text-center font-bold transition-all ${
+              <Link 
+                to="/register"
+                className={`w-full py-4 rounded-xl text-center font-bold transition-all block ${
                   tier.highlight
                     ? 'bg-primary text-background hover:bg-primary/90'
                     : 'bg-white/5 text-white hover:bg-white/10'
                 }`}
               >
                 Get Started
-              </a>
+              </Link>
             </motion.div>
           ))}
         </div>

@@ -1,52 +1,58 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronRight, Shield, Zap, Globe, Clock, CreditCard, HeartHandshake, Phone, ArrowRight, Star, MessageCircle, Play } from 'lucide-react';
-import { SiWhatsapp, SiTelegram, SiGoogle, SiFacebook, SiTiktok, SiSnapchat, SiInstagram, SiX } from 'react-icons/si';
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { ReactNode } from "react";
 
-// Sections
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import Marquee from './components/Marquee';
-import Features from './components/Features';
-import HowItWorks from './components/HowItWorks';
-import Stats from './components/Stats';
-import LiveDemo from './components/LiveDemo';
-import Pricing from './components/Pricing';
-import Testimonials from './components/Testimonials';
-import FAQ from './components/FAQ';
-import CTA from './components/CTA';
-import Footer from './components/Footer';
-import FloatingButtons from './components/FloatingButtons';
+import Home from "@/pages/Home";
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
+import DashboardLayout from "@/pages/dashboard/DashboardLayout";
+import Overview from "@/pages/dashboard/Overview";
+import Numbers from "@/pages/dashboard/Numbers";
+import Wallet from "@/pages/dashboard/Wallet";
+import Orders from "@/pages/dashboard/Orders";
 
-function App() {
-  return (
-    <div className="bg-background min-h-screen text-foreground overflow-x-hidden selection:bg-primary/30 selection:text-primary">
-      {/* Background glow effects */}
-      <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary/5 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-secondary/5 blur-[120px]" />
-      </div>
-
-      <div className="relative z-10 flex flex-col min-h-screen">
-        <Navbar />
-        <main className="flex-1">
-          <Hero />
-          <Marquee />
-          <Features />
-          <HowItWorks />
-          <Stats />
-          <LiveDemo />
-          <Pricing />
-          <Testimonials />
-          <FAQ />
-          <CTA />
-        </main>
-        <Footer />
-      </div>
-      
-      <FloatingButtons />
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
     </div>
   );
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
 }
 
-export default App;
+function GuestRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+  if (user) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+          <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+          <Route
+            path="/dashboard"
+            element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}
+          >
+            <Route index element={<Overview />} />
+            <Route path="numbers" element={<Numbers />} />
+            <Route path="wallet" element={<Wallet />} />
+            <Route path="orders" element={<Orders />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

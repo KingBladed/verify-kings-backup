@@ -53,7 +53,7 @@ const Features = () => {
     <section id="features" className="py-24 relative z-10">
       <div className="container mx-auto px-4 md:px-6">
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <h2 className="text-3xl md:text-5xl font-bold mb-4">Why choose <span className="text-primary">Marksmsverify</span>?</h2>
+          <h2 className="text-3xl md:text-5xl font-bold mb-4">Why choose <span className="text-primary">Verify Kings</span>?</h2>
           <p className="text-lg text-muted-foreground">
             We built our infrastructure for speed, reliability, and scale. Experience the best SMS verification service.
           </p>

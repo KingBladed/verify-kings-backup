@@ -1,5 +1,6 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Crown } from 'lucide-react';
 import { SiWhatsapp, SiTelegram } from 'react-icons/si';
 
 const Footer = () => {
@@ -11,11 +12,11 @@ const Footer = () => {
           {/* Brand Col */}
           <div className="lg:col-span-1">
             <a href="#" className="flex items-center gap-2 mb-6">
-              <div className="flex items-center justify-center w-8 h-8 rounded bg-primary text-background">
-                <Shield className="w-5 h-5" />
+              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-background">
+                <Crown className="w-5 h-5" />
               </div>
               <span className="font-bold text-xl tracking-tight text-white">
-                Marksms<span className="text-primary">verify</span>
+                Verify<span className="text-primary">Kings</span>
               </span>
             </a>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6">
@@ -38,7 +39,7 @@ const Footer = () => {
               <li><a href="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">Home</a></li>
               <li><a href="#features" className="text-sm text-muted-foreground hover:text-primary transition-colors">Features</a></li>
               <li><a href="#pricing" className="text-sm text-muted-foreground hover:text-primary transition-colors">Pricing</a></li>
-              <li><a href="/register.php" className="text-sm text-muted-foreground hover:text-primary transition-colors">Sign Up</a></li>
+              <li><Link to="/register" className="text-sm text-muted-foreground hover:text-primary transition-colors">Sign Up</Link></li>
             </ul>
           </div>
 
@@ -67,7 +68,7 @@ const Footer = () => {
 
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground text-center md:text-left">
-            &copy; {new Date().getFullYear()} Marksmsverify. All rights reserved.
+            &copy; {new Date().getFullYear()} Verify Kings. All rights reserved.
           </p>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
