@@ -23,7 +23,7 @@ const Footer = () => {
               The fastest and most reliable virtual phone number provider. Verify any service, anywhere in the world, instantly.
             </p>
             <div className="flex gap-4">
-              <a href="https://wa.me/+2349061647623" target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white hover:bg-[#25D366] hover:text-white transition-colors">
+              <a href="https://wa.me/2349166783866" target="_blank" rel="noreferrer" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white hover:bg-[#25D366] hover:text-white transition-colors">
                 <SiWhatsapp className="w-5 h-5" />
               </a>
               <a href="#" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white hover:bg-[#0088cc] hover:text-white transition-colors">

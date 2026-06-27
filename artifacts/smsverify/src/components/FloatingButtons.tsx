@@ -26,7 +26,7 @@ const FloatingButtons = () => {
       
       {/* WhatsApp Button */}
       <motion.a
-        href="https://wa.me/+2349061647623"
+        href="https://wa.me/2349166783866"
         target="_blank"
         rel="noreferrer"
         initial={{ scale: 0 }}

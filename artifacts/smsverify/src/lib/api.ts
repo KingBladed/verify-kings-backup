@@ -1,9 +1,6 @@
 const BASE = "/api";
 
-async function request<T>(
-  path: string,
-  options?: RequestInit,
-): Promise<T> {
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     credentials: "include",
     headers: { "Content-Type": "application/json", ...options?.headers },
@@ -16,7 +13,6 @@ async function request<T>(
   return res.json() as Promise<T>;
 }
 
-// Auth
 export const api = {
   auth: {
     register: (data: { email: string; password: string; name: string }) =>
@@ -35,24 +31,28 @@ export const api = {
   },
   wallet: {
     get: () => request<{ userId: string; balance: number }>("/wallet"),
-    topup: (amount: number) =>
-      request<{ balance: number; added: number }>("/wallet/topup", {
-        method: "POST",
-        body: JSON.stringify({ amount }),
-      }),
+  },
+  payments: {
+    config: () => request<{ paystackPublicKey: string }>("/payments/config"),
+    initialize: (amount: number) =>
+      request<{ reference: string; publicKey: string; amount: number; email: string }>(
+        "/payments/initialize",
+        { method: "POST", body: JSON.stringify({ amount }) }
+      ),
+    verify: (reference: string) =>
+      request<{ balance: number; added: number; alreadyProcessed?: boolean }>(
+        "/payments/verify",
+        { method: "POST", body: JSON.stringify({ reference }) }
+      ),
   },
   numbers: {
-    list: () =>
-      request<VirtualNumber[]>("/numbers"),
+    list: () => request<VirtualNumber[]>("/numbers"),
     buy: (platform: string, country: string) =>
       request<VirtualNumber>("/numbers/buy", {
         method: "POST",
         body: JSON.stringify({ platform, country }),
       }),
-    messages: (id: string) =>
-      request<Message[]>(`/numbers/${id}/messages`),
-    simulate: (id: string) =>
-      request<Message>(`/numbers/${id}/simulate`, { method: "POST" }),
+    messages: (id: string) => request<Message[]>(`/numbers/${id}/messages`),
     release: (id: string) =>
       request<{ ok: boolean }>(`/numbers/${id}`, { method: "DELETE" }),
   },
@@ -64,6 +64,8 @@ export const api = {
 export interface VirtualNumber {
   id: string;
   number: string;
+  rawNumber: string;
+  activationId: string;
   platform: string;
   country: string;
   countryCode: string;

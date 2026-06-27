@@ -16,7 +16,9 @@ export interface Wallet {
 export interface VirtualNumber {
   id: string;
   userId: string;
-  number: string;
+  number: string;          // formatted display number e.g. "+234 812 345 6789"
+  rawNumber: string;       // raw from SMS-Activate e.g. "2348123456789"
+  activationId: string;    // SMS-Activate activation ID
   platform: string;
   country: string;
   countryCode: string;
@@ -80,17 +82,66 @@ export const COUNTRIES = [
   { name: "Germany", code: "+49", flag: "🇩🇪" },
 ];
 
-function randomDigits(len: number) {
-  return Array.from({ length: len }, () => Math.floor(Math.random() * 10)).join("");
+function rand(min: number, max: number) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+function digits(n: number) {
+  return Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");
 }
 
-export function generatePhoneNumber(countryCode: string): string {
-  const local = randomDigits(10);
-  return `${countryCode} ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
-}
-
-export function generateOTP(): string {
-  return randomDigits(6);
+/**
+ * Generate a realistic local mobile number per country.
+ * Used as fallback when SMS-Activate is not configured.
+ */
+export function generatePhoneNumber(countryName: string): string {
+  switch (countryName) {
+    case "Nigeria": {
+      // Nigerian mobile: 07X, 08X, 09X (10 digits total starting with 0)
+      const prefix = ["070", "080", "081", "090", "091"][rand(0, 4)];
+      return `+234 ${prefix.slice(1)} ${digits(3)} ${digits(4)}`;
+    }
+    case "United States":
+    case "Canada": {
+      // NANP: area code N[2-9]X, 7-digit local NXX-XXXX
+      const area = `${rand(2, 9)}${rand(0, 9)}${rand(0, 9)}`;
+      return `+1 ${area} ${digits(3)} ${digits(4)}`;
+    }
+    case "United Kingdom": {
+      // UK mobile: 07[3-9]XX XXXXXX
+      return `+44 7${rand(3, 9)}${digits(2)} ${digits(6)}`;
+    }
+    case "Ghana": {
+      // Ghana mobile: 02X or 05X (9 digits after 0)
+      const prefix = rand(0, 1) === 0 ? "2" : "5";
+      return `+233 ${prefix}${rand(0, 9)} ${digits(3)} ${digits(4)}`;
+    }
+    case "Kenya": {
+      // Kenya mobile: 07XX or 01XX (9 digits after 0)
+      return `+254 7${rand(0, 9)}${digits(1)} ${digits(3)} ${digits(3)}`;
+    }
+    case "South Africa": {
+      // SA mobile: 06X, 07X, 08X (9 digits after 0)
+      const prefix = `${rand(6, 8)}${rand(0, 9)}`;
+      return `+27 ${prefix} ${digits(3)} ${digits(4)}`;
+    }
+    case "India": {
+      // India mobile: starts with 6-9, 10 digits
+      return `+91 ${rand(6, 9)}${digits(4)} ${digits(5)}`;
+    }
+    case "France": {
+      // France mobile: 06 or 07, 9 digits
+      const prefix = rand(0, 1) === 0 ? "6" : "7";
+      return `+33 ${prefix} ${digits(2)} ${digits(2)} ${digits(2)} ${digits(2)}`;
+    }
+    case "Germany": {
+      // Germany mobile: 015X, 016X, 017X, 11 digits
+      const prefix = `1${rand(5, 7)}${rand(0, 9)}`;
+      return `+49 ${prefix} ${digits(4)} ${digits(4)}`;
+    }
+    default: {
+      return `+${digits(11)}`;
+    }
+  }
 }
 
 export function createUser(email: string, password: string, name: string): User {

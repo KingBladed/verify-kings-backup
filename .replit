@@ -18,3 +18,8 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+PAYSTACK_PUBLIC_KEY = "pk_test_218323db3f9bda5710e727087d066db8de031e40"
