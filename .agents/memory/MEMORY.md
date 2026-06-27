@@ -1,0 +1,1 @@
+- [Paystack + SMS-Activate integration](paystack-smsactivate-integration.md) — server-side reference init required for ownership security; SMS-Activate country IDs fetched dynamically
