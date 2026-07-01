@@ -1,200 +1,217 @@
+/**
+ * Data access layer — backed by PostgreSQL via Drizzle ORM.
+ * All functions are async. Routes must await them.
+ */
+
 import { randomUUID } from "crypto";
+import { eq, desc, and, lt, sql } from "drizzle-orm";
+import { db } from "@workspace/db";
+import {
+  usersTable,
+  walletsTable,
+  ordersTable,
+  virtualNumbersTable,
+  messagesTable,
+  type User,
+  type Wallet,
+  type VirtualNumber,
+  type Message,
+  type Order,
+} from "@workspace/db/schema";
 
-export interface User {
-  id: string;
-  email: string;
-  password: string;
-  name: string;
-  createdAt: Date;
-}
+export type { User, Wallet, VirtualNumber, Message, Order };
 
-export interface Wallet {
-  userId: string;
-  balance: number;
-}
+// ─── Pricing ──────────────────────────────────────────────────────────────────
 
-export interface VirtualNumber {
-  id: string;
-  userId: string;
-  number: string;          // formatted display number e.g. "+234 812 345 6789"
-  rawNumber: string;       // raw from SMS-Activate e.g. "2348123456789"
-  activationId: string;    // SMS-Activate activation ID
-  platform: string;
-  country: string;
-  countryCode: string;
-  status: "active" | "completed" | "expired";
-  expiresAt: Date;
-  price: number;
-  purchasedAt: Date;
-}
-
-export interface Message {
-  id: string;
-  numberId: string;
-  userId: string;
-  from: string;
-  body: string;
-  otp: string;
-  receivedAt: Date;
-}
-
-export interface Order {
-  id: string;
-  userId: string;
-  type: "topup" | "number_purchase";
-  amount: number;
-  description: string;
-  status: "completed" | "pending" | "failed";
-  createdAt: Date;
-}
-
-export const users = new Map<string, User>();
-export const wallets = new Map<string, Wallet>();
-export const numbers = new Map<string, VirtualNumber>();
-export const messages = new Map<string, Message>();
-export const orders = new Map<string, Order>();
-
-export const PLATFORM_PRICES: Record<string, number> = {
-  WhatsApp: 100,
-  Telegram: 100,
-  Google: 150,
-  TikTok: 150,
-  Facebook: 200,
-  Instagram: 200,
-  Twitter: 250,
-  Discord: 150,
-  Snapchat: 200,
-  Microsoft: 150,
-  Netflix: 300,
-  Uber: 200,
+/** Base prices in NGN per platform (applied with country multiplier). */
+export const PLATFORM_BASE_PRICES: Record<string, number> = {
+  WhatsApp:  150, Telegram:  120, Google:   180,
+  TikTok:    180, Facebook:  220, Instagram: 220,
+  Twitter:   270, Discord:   180, Snapchat:  220,
+  Microsoft: 180, Netflix:   350, Uber:      220,
 };
 
+export const COUNTRY_MULTIPLIERS: Record<string, number> = {
+  Nigeria: 1.0, Ghana: 1.2, Kenya: 1.2, "South Africa": 1.5,
+  India: 1.3, France: 2.0, Germany: 2.0,
+  "United States": 2.5, "United Kingdom": 2.3, Canada: 2.3,
+};
+
+/** Returns price in NGN, rounded up to the nearest ₦10. */
+export function getNumberPrice(platform: string, country: string): number {
+  const base = PLATFORM_BASE_PRICES[platform] ?? 200;
+  const mult = COUNTRY_MULTIPLIERS[country] ?? 1.5;
+  return Math.ceil((base * mult) / 10) * 10;
+}
+
 export const COUNTRIES = [
-  { name: "Nigeria", code: "+234", flag: "🇳🇬" },
-  { name: "United States", code: "+1", flag: "🇺🇸" },
-  { name: "United Kingdom", code: "+44", flag: "🇬🇧" },
-  { name: "Canada", code: "+1", flag: "🇨🇦" },
-  { name: "Ghana", code: "+233", flag: "🇬🇭" },
-  { name: "Kenya", code: "+254", flag: "🇰🇪" },
-  { name: "South Africa", code: "+27", flag: "🇿🇦" },
-  { name: "India", code: "+91", flag: "🇮🇳" },
-  { name: "France", code: "+33", flag: "🇫🇷" },
-  { name: "Germany", code: "+49", flag: "🇩🇪" },
+  { name: "Nigeria",        code: "+234", flag: "🇳🇬" },
+  { name: "United States",  code: "+1",   flag: "🇺🇸" },
+  { name: "United Kingdom", code: "+44",  flag: "🇬🇧" },
+  { name: "Canada",         code: "+1",   flag: "🇨🇦" },
+  { name: "Ghana",          code: "+233", flag: "🇬🇭" },
+  { name: "Kenya",          code: "+254", flag: "🇰🇪" },
+  { name: "South Africa",   code: "+27",  flag: "🇿🇦" },
+  { name: "India",          code: "+91",  flag: "🇮🇳" },
+  { name: "France",         code: "+33",  flag: "🇫🇷" },
+  { name: "Germany",        code: "+49",  flag: "🇩🇪" },
 ];
 
-function rand(min: number, max: number) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-function digits(n: number) {
-  return Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");
-}
+// ─── Users ────────────────────────────────────────────────────────────────────
 
-/**
- * Generate a realistic local mobile number per country.
- * Used as fallback when SMS-Activate is not configured.
- */
-export function generatePhoneNumber(countryName: string): string {
-  switch (countryName) {
-    case "Nigeria": {
-      // Nigerian mobile: 07X, 08X, 09X (10 digits total starting with 0)
-      const prefix = ["070", "080", "081", "090", "091"][rand(0, 4)];
-      return `+234 ${prefix.slice(1)} ${digits(3)} ${digits(4)}`;
-    }
-    case "United States":
-    case "Canada": {
-      // NANP: area code N[2-9]X, 7-digit local NXX-XXXX
-      const area = `${rand(2, 9)}${rand(0, 9)}${rand(0, 9)}`;
-      return `+1 ${area} ${digits(3)} ${digits(4)}`;
-    }
-    case "United Kingdom": {
-      // UK mobile: 07[3-9]XX XXXXXX
-      return `+44 7${rand(3, 9)}${digits(2)} ${digits(6)}`;
-    }
-    case "Ghana": {
-      // Ghana mobile: 02X or 05X (9 digits after 0)
-      const prefix = rand(0, 1) === 0 ? "2" : "5";
-      return `+233 ${prefix}${rand(0, 9)} ${digits(3)} ${digits(4)}`;
-    }
-    case "Kenya": {
-      // Kenya mobile: 07XX or 01XX (9 digits after 0)
-      return `+254 7${rand(0, 9)}${digits(1)} ${digits(3)} ${digits(3)}`;
-    }
-    case "South Africa": {
-      // SA mobile: 06X, 07X, 08X (9 digits after 0)
-      const prefix = `${rand(6, 8)}${rand(0, 9)}`;
-      return `+27 ${prefix} ${digits(3)} ${digits(4)}`;
-    }
-    case "India": {
-      // India mobile: starts with 6-9, 10 digits
-      return `+91 ${rand(6, 9)}${digits(4)} ${digits(5)}`;
-    }
-    case "France": {
-      // France mobile: 06 or 07, 9 digits
-      const prefix = rand(0, 1) === 0 ? "6" : "7";
-      return `+33 ${prefix} ${digits(2)} ${digits(2)} ${digits(2)} ${digits(2)}`;
-    }
-    case "Germany": {
-      // Germany mobile: 015X, 016X, 017X, 11 digits
-      const prefix = `1${rand(5, 7)}${rand(0, 9)}`;
-      return `+49 ${prefix} ${digits(4)} ${digits(4)}`;
-    }
-    default: {
-      return `+${digits(11)}`;
-    }
-  }
-}
-
-export function createUser(email: string, password: string, name: string): User {
-  const user: User = {
-    id: randomUUID(),
-    email,
-    password,
-    name,
-    createdAt: new Date(),
-  };
-  users.set(user.id, user);
-  wallets.set(user.id, { userId: user.id, balance: 0 });
+export async function createUser(email: string, password: string, name: string): Promise<User> {
+  const id = randomUUID();
+  const [user] = await db
+    .insert(usersTable)
+    .values({ id, email: email.toLowerCase().trim(), password, name })
+    .returning();
+  await db.insert(walletsTable).values({ userId: id, balance: 0 });
   return user;
 }
 
-export function getUserByEmail(email: string): User | undefined {
-  for (const user of users.values()) {
-    if (user.email.toLowerCase() === email.toLowerCase()) return user;
-  }
-  return undefined;
+export async function getUserByEmail(email: string): Promise<User | null> {
+  const [user] = await db
+    .select().from(usersTable)
+    .where(eq(usersTable.email, email.toLowerCase().trim()));
+  return user ?? null;
 }
 
-export function getUserById(id: string): User | undefined {
-  return users.get(id);
+export async function getUserById(id: string): Promise<User | null> {
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, id));
+  return user ?? null;
 }
 
-export function getWallet(userId: string): Wallet {
-  let wallet = wallets.get(userId);
+// ─── Wallets ──────────────────────────────────────────────────────────────────
+
+export async function getWallet(userId: string): Promise<Wallet> {
+  const [wallet] = await db
+    .select().from(walletsTable).where(eq(walletsTable.userId, userId));
   if (!wallet) {
-    wallet = { userId, balance: 0 };
-    wallets.set(userId, wallet);
+    const [created] = await db
+      .insert(walletsTable).values({ userId, balance: 0 })
+      .onConflictDoNothing().returning();
+    return created ?? { userId, balance: 0 };
   }
   return wallet;
 }
 
-export function getNumbersByUser(userId: string): VirtualNumber[] {
-  return [...numbers.values()].filter((n) => n.userId === userId);
+/** Atomically add amount to wallet. Returns new balance. */
+export async function creditWallet(userId: string, amount: number): Promise<number> {
+  const [updated] = await db
+    .update(walletsTable)
+    .set({ balance: sql<number>`${walletsTable.balance} + ${amount}` })
+    .where(eq(walletsTable.userId, userId))
+    .returning({ balance: walletsTable.balance });
+  return updated?.balance ?? 0;
 }
 
-export function getMessagesByNumber(numberId: string): Message[] {
-  return [...messages.values()]
-    .filter((m) => m.numberId === numberId)
-    .sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime());
+/** Atomically deduct amount only if balance is sufficient. */
+export async function debitWallet(
+  userId: string,
+  amount: number
+): Promise<{ ok: boolean; balance: number }> {
+  const [updated] = await db
+    .update(walletsTable)
+    .set({ balance: sql<number>`${walletsTable.balance} - ${amount}` })
+    .where(
+      and(
+        eq(walletsTable.userId, userId),
+        sql`${walletsTable.balance} >= ${amount}`
+      )
+    )
+    .returning({ balance: walletsTable.balance });
+  if (!updated) {
+    const wallet = await getWallet(userId);
+    return { ok: false, balance: wallet.balance };
+  }
+  return { ok: true, balance: updated.balance };
 }
 
-export function getOrdersByUser(userId: string): Order[] {
-  return [...orders.values()]
-    .filter((o) => o.userId === userId)
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+// ─── Orders ───────────────────────────────────────────────────────────────────
+
+export interface NewOrder {
+  userId: string;
+  type: string;
+  amount: number;
+  description: string;
+  status?: string;
+  meta?: object;
 }
 
-export function addOrder(order: Omit<Order, "id" | "createdAt">): Order {
-  const o: Order = { ...order, id: randomUUID(), createdAt: new Date() };
-  orders.set(o.id, o);
-  return o;
+export async function addOrder(order: NewOrder): Promise<Order> {
+  const [created] = await db
+    .insert(ordersTable)
+    .values({
+      id: randomUUID(),
+      ...order,
+      status: order.status ?? "completed",
+      meta: order.meta ? JSON.stringify(order.meta) : null,
+    })
+    .returning();
+  return created;
+}
+
+export async function getOrdersByUser(userId: string): Promise<Order[]> {
+  return db.select().from(ordersTable)
+    .where(eq(ordersTable.userId, userId))
+    .orderBy(desc(ordersTable.createdAt));
+}
+
+// ─── Virtual Numbers ──────────────────────────────────────────────────────────
+
+export interface NewVirtualNumber {
+  userId: string; number: string; rawNumber: string; activationId: string;
+  platform: string; country: string; countryCode: string; expiresAt: Date; price: number;
+}
+
+export async function createVirtualNumber(data: NewVirtualNumber): Promise<VirtualNumber> {
+  const [num] = await db
+    .insert(virtualNumbersTable).values({ id: randomUUID(), ...data, status: "active" })
+    .returning();
+  return num;
+}
+
+export async function getNumbersByUser(userId: string): Promise<VirtualNumber[]> {
+  return db.select().from(virtualNumbersTable)
+    .where(eq(virtualNumbersTable.userId, userId))
+    .orderBy(desc(virtualNumbersTable.purchasedAt));
+}
+
+export async function getNumberById(id: string): Promise<VirtualNumber | null> {
+  const [num] = await db.select().from(virtualNumbersTable)
+    .where(eq(virtualNumbersTable.id, id));
+  return num ?? null;
+}
+
+export async function updateNumberStatus(
+  id: string, status: "active" | "completed" | "expired"
+): Promise<void> {
+  await db.update(virtualNumbersTable).set({ status }).where(eq(virtualNumbersTable.id, id));
+}
+
+export async function expireOldNumbers(): Promise<void> {
+  await db
+    .update(virtualNumbersTable).set({ status: "expired" })
+    .where(and(
+      eq(virtualNumbersTable.status, "active"),
+      lt(virtualNumbersTable.expiresAt, new Date())
+    ));
+}
+
+// ─── Messages ─────────────────────────────────────────────────────────────────
+
+export interface NewMessage {
+  numberId: string; userId: string; fromAddr: string; body: string; otp: string;
+}
+
+export async function addMessage(data: NewMessage): Promise<Message> {
+  const [msg] = await db
+    .insert(messagesTable).values({ id: randomUUID(), ...data }).returning();
+  return msg;
+}
+
+export async function getMessagesByNumber(numberId: string): Promise<Message[]> {
+  return db.select().from(messagesTable)
+    .where(eq(messagesTable.numberId, numberId))
+    .orderBy(desc(messagesTable.receivedAt));
 }

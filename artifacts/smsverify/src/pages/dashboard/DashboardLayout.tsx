@@ -4,14 +4,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import {
   Crown, LayoutDashboard, Phone, Wallet, Receipt,
-  LogOut, Menu, X, ChevronRight, User
+  LogOut, Menu, X, ChevronRight, User, Users, Smartphone
 } from "lucide-react";
 
 const navItems = [
-  { to: "/dashboard", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "/dashboard/numbers", label: "My Numbers", icon: Phone },
-  { to: "/dashboard/wallet", label: "Wallet", icon: Wallet },
-  { to: "/dashboard/orders", label: "Orders", icon: Receipt },
+  { to: "/dashboard",         label: "Overview",      icon: LayoutDashboard, end: true },
+  { to: "/dashboard/numbers", label: "Virtual Numbers",icon: Phone },
+  { to: "/dashboard/social",  label: "Social Boost",  icon: Users },
+  { to: "/dashboard/vtu",     label: "Data & Airtime", icon: Smartphone },
+  { to: "/dashboard/wallet",  label: "Wallet",        icon: Wallet },
+  { to: "/dashboard/orders",  label: "Orders",        icon: Receipt },
 ];
 
 export default function DashboardLayout() {
@@ -35,21 +37,16 @@ export default function DashboardLayout() {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-3 py-4 space-y-1">
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {navItems.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={() => setSidebarOpen(false)}
+          <NavLink key={to} to={to} end={end} onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
               `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all group ${
                 isActive
                   ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               }`
-            }
-          >
+            }>
             <Icon className="w-4 h-4 flex-shrink-0" />
             <span className="flex-1">{label}</span>
             <ChevronRight className="w-3 h-3 opacity-0 group-hover:opacity-50 transition" />
@@ -68,10 +65,8 @@ export default function DashboardLayout() {
             <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
         </div>
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-        >
+        <button onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition">
           <LogOut className="w-4 h-4" />
           Sign out
         </button>
@@ -91,19 +86,14 @@ export default function DashboardLayout() {
         {sidebarOpen && (
           <>
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 lg:hidden"
               onClick={() => setSidebarOpen(false)}
             />
             <motion.aside
-              initial={{ x: -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: -280 }}
+              initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed left-0 top-0 bottom-0 w-72 bg-card border-r border-border z-50 lg:hidden"
-            >
+              className="fixed left-0 top-0 bottom-0 w-72 bg-card border-r border-border z-50 lg:hidden">
               <SidebarContent />
             </motion.aside>
           </>
@@ -114,11 +104,8 @@ export default function DashboardLayout() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Mobile topbar */}
         <div className="lg:hidden flex items-center gap-4 px-4 py-4 border-b border-border bg-card">
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-lg hover:bg-muted transition"
-            aria-label="Open menu"
-          >
+          <button onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-lg hover:bg-muted transition" aria-label="Open menu">
             {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
           <div className="flex items-center gap-2">

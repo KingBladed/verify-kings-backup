@@ -8,6 +8,8 @@ import Register from "@/pages/Register";
 import DashboardLayout from "@/pages/dashboard/DashboardLayout";
 import Overview from "@/pages/dashboard/Overview";
 import Numbers from "@/pages/dashboard/Numbers";
+import Social from "@/pages/dashboard/Social";
+import VTU from "@/pages/dashboard/VTU";
 import Wallet from "@/pages/dashboard/Wallet";
 import Orders from "@/pages/dashboard/Orders";
 
@@ -39,16 +41,18 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+          <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
           <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
           <Route
             path="/dashboard"
             element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}
           >
-            <Route index element={<Overview />} />
-            <Route path="numbers" element={<Numbers />} />
-            <Route path="wallet" element={<Wallet />} />
-            <Route path="orders" element={<Orders />} />
+            <Route index           element={<Overview />} />
+            <Route path="numbers"  element={<Numbers />} />
+            <Route path="social"   element={<Social />} />
+            <Route path="vtu"      element={<VTU />} />
+            <Route path="wallet"   element={<Wallet />} />
+            <Route path="orders"   element={<Orders />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

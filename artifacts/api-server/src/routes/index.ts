@@ -5,6 +5,8 @@ import walletRouter from "./wallet";
 import numbersRouter from "./numbers";
 import ordersRouter from "./orders";
 import paymentsRouter from "./payments";
+import socialRouter from "./social";
+import vtuRouter from "./vtu";
 
 const router: IRouter = Router();
 
@@ -14,5 +16,7 @@ router.use("/wallet", walletRouter);
 router.use("/numbers", numbersRouter);
 router.use("/orders", ordersRouter);
 router.use("/payments", paymentsRouter);
+router.use("/social", socialRouter);
+router.use("/vtu", vtuRouter);
 
 export default router;
